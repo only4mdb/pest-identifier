@@ -1,2 +1,14 @@
-/env
-/__MACOSX
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment — .env holds your Hugging Face token, never commit it.
+.env
+.env.local
+.env.*.local
+
+.DS_Store
+*.log
+npm-debug.log*
+pnpm-debug.log*
