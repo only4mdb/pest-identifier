@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    // Off deliberately: nest-cli deletes dist on every build, but the
+    // .tsbuildinfo lives outside it, so an incremental build concludes nothing
+    // changed and emits nothing into the freshly-emptied directory.
+    "incremental": false
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.spec.ts",
+    "**/*.test.ts",
+    "**/*.fixture.ts",
+    "drizzle.config.ts",
+    "vitest.config.ts"
+  ]
+}

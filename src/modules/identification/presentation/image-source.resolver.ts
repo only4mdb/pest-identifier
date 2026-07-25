@@ -1,0 +1,223 @@
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+
+import { Inject, Injectable } from '@nestjs/common';
+
+import { APP_CONFIG, type AppConfig } from '../../../shared/config/app-config';
+import { InvalidInputError } from '../../../shared/domain/domain-error';
+
+export interface ResolvedImage {
+  readonly bytes: Buffer;
+  readonly mimeType: string;
+}
+
+/**
+ * Magic-byte signatures. A client-supplied Content-Type is just a string and is
+ * trivially spoofed, so the declared type is never trusted on its own — the
+ * bytes decide what this actually is.
+ */
+const SIGNATURES: readonly { mime: string; test: (b: Buffer) => boolean }[] = [
+  {
+    mime: 'image/jpeg',
+    test: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  },
+  {
+    mime: 'image/png',
+    test: (b) =>
+      b.length > 8 &&
+      b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+  },
+  {
+    mime: 'image/webp',
+    test: (b) =>
+      b.length > 12 &&
+      b.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      b.subarray(8, 12).toString('ascii') === 'WEBP',
+  },
+];
+
+@Injectable()
+export class ImageSourceResolver {
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+
+  /** Validates uploaded bytes against the size cap and the allow-list. */
+  fromBytes(bytes: Buffer): ResolvedImage {
+    if (bytes.length === 0) {
+      throw new InvalidInputError('EMPTY_IMAGE', 'The image contained no data.');
+    }
+
+    if (bytes.length > this.config.upload.maxBytes) {
+      throw new InvalidInputError(
+        'IMAGE_TOO_LARGE',
+        `Image is ${bytes.length} bytes; the limit is ${this.config.upload.maxBytes}.`,
+      );
+    }
+
+    const detected = SIGNATURES.find((signature) => signature.test(bytes));
+
+    if (!detected) {
+      throw new InvalidInputError(
+        'UNSUPPORTED_IMAGE_FORMAT',
+        `Could not recognise this file as an image. Supported formats: ${this.config.upload.allowedMimeTypes.join(', ')}.`,
+      );
+    }
+
+    if (!this.config.upload.allowedMimeTypes.includes(detected.mime)) {
+      throw new InvalidInputError(
+        'UNSUPPORTED_IMAGE_FORMAT',
+        `${detected.mime} is not accepted. Supported formats: ${this.config.upload.allowedMimeTypes.join(', ')}.`,
+      );
+    }
+
+    return { bytes, mimeType: detected.mime };
+  }
+
+  fromBase64(encoded: string): ResolvedImage {
+    // Tolerate a data-URI prefix; people paste them constantly.
+    const payload = encoded.replace(/^data:[^;]+;base64,/, '');
+    const bytes = Buffer.from(payload, 'base64');
+
+    if (bytes.length === 0) {
+      throw new InvalidInputError(
+        'INVALID_BASE64',
+        'imageBase64 did not decode to any data.',
+      );
+    }
+
+    return this.fromBytes(bytes);
+  }
+
+  /**
+   * Fetches a remote image.
+   *
+   * The URL comes from the caller, so this is a server-side request forgery
+   * surface: without a check, `imageUrl` could be pointed at localhost, a
+   * private subnet, or a cloud metadata endpoint and this service would happily
+   * fetch it and return the contents. Hence the address check below, and
+   * `redirect: 'error'` so a public URL cannot 302 its way somewhere private.
+   */
+  async fromUrl(rawUrl: string): Promise<ResolvedImage> {
+    const url = this.parseUrl(rawUrl);
+    await this.assertPublicAddress(url.hostname);
+
+    const controller = new AbortController();
+    const timeout = setTimeout(
+      () => controller.abort(),
+      this.config.inference.timeoutMs,
+    );
+
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        redirect: 'error',
+        headers: { Accept: 'image/*' },
+      });
+
+      if (!response.ok) {
+        throw new InvalidInputError(
+          'IMAGE_FETCH_FAILED',
+          `Could not download the image (HTTP ${response.status}).`,
+        );
+      }
+
+      const declaredLength = Number(response.headers.get('content-length') ?? 0);
+      if (declaredLength > this.config.upload.maxBytes) {
+        throw new InvalidInputError(
+          'IMAGE_TOO_LARGE',
+          `Remote image is ${declaredLength} bytes; the limit is ${this.config.upload.maxBytes}.`,
+        );
+      }
+
+      const bytes = Buffer.from(await response.arrayBuffer());
+      return this.fromBytes(bytes);
+    } catch (error) {
+      if (error instanceof InvalidInputError) throw error;
+
+      const aborted = error instanceof Error && error.name === 'AbortError';
+      throw new InvalidInputError(
+        'IMAGE_FETCH_FAILED',
+        aborted
+          ? 'Timed out downloading the image.'
+          : 'Could not download the image from the supplied URL.',
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  private parseUrl(rawUrl: string): URL {
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new InvalidInputError('INVALID_IMAGE_URL', 'imageUrl is not a valid URL.');
+    }
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      throw new InvalidInputError(
+        'INVALID_IMAGE_URL',
+        'imageUrl must use http or https.',
+      );
+    }
+
+    return url;
+  }
+
+  private async assertPublicAddress(hostname: string): Promise<void> {
+    // URL.hostname keeps the brackets on IPv6 literals ("[::1]"), which isIP()
+    // does not recognise. Without stripping them, an IPv6 literal would skip
+    // the address check entirely and fall through to a DNS lookup.
+    const host = hostname.startsWith('[') && hostname.endsWith(']')
+      ? hostname.slice(1, -1)
+      : hostname;
+
+    const addresses = isIP(host)
+      ? [host]
+      : await lookup(host, { all: true })
+          .then((entries) => entries.map((entry) => entry.address))
+          .catch(() => {
+            throw new InvalidInputError(
+              'INVALID_IMAGE_URL',
+              `Could not resolve the host "${host}".`,
+            );
+          });
+
+    if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
+      throw new InvalidInputError(
+        'BLOCKED_IMAGE_URL',
+        'imageUrl must point at a public address. Private, loopback and link-local ranges are refused.',
+      );
+    }
+  }
+}
+
+function isPrivateAddress(address: string): boolean {
+  if (isIP(address) === 6) {
+    const normalised = address.toLowerCase();
+    // ::1 loopback, fc00::/7 unique-local, fe80::/10 link-local.
+    if (normalised === '::1' || normalised === '::') return true;
+    if (/^f[cd]/.test(normalised)) return true;
+    if (/^fe[89ab]/.test(normalised)) return true;
+    // IPv4-mapped, e.g. ::ffff:127.0.0.1
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(normalised);
+    return mapped?.[1] ? isPrivateAddress(mapped[1]) : false;
+  }
+
+  const octets = address.split('.').map(Number);
+  if (octets.length !== 4 || octets.some((o) => !Number.isInteger(o))) {
+    return true;
+  }
+
+  const [a = 0, b = 0] = octets;
+
+  return (
+    a === 0 || // 0.0.0.0/8
+    a === 10 || // private
+    a === 127 || // loopback
+    (a === 169 && b === 254) || // link-local, includes cloud metadata 169.254.169.254
+    (a === 172 && b >= 16 && b <= 31) || // private
+    (a === 192 && b === 168) || // private
+    (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
+    a >= 224 // multicast and reserved
+  );
+}

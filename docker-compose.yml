@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: pest-identifier-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pest
+      POSTGRES_PASSWORD: pest
+      POSTGRES_DB: pest_identifier
+    ports:
+      # Host port is overridable because 5432 is very often already taken by
+      # another local Postgres. Change POSTGRES_HOST_PORT in .env and keep the
+      # port in DATABASE_URL in step with it.
+      - '${POSTGRES_HOST_PORT:-5432}:5432'
+    volumes:
+      # Postgres 18 moved PGDATA to /var/lib/postgresql/18/docker and the
+      # declared VOLUME to /var/lib/postgresql. Mounting the older, widely
+      # copy-pasted /var/lib/postgresql/data path here would appear to work
+      # but would leave real data in the container layer, lost on `down`.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pest -d pest_identifier']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    container_name: pest-identifier-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_HOST_PORT:-6379}:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:

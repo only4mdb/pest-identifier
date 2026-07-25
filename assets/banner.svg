@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">pest-identifier</title>
+  <desc id="desc">The three outcomes a scan can produce: healthy with no alert, pest detected with a severity and treatment, and inconclusive which still raises an alert rather than reporting the plant as healthy.</desc>
+
+  <rect width="1200" height="340" rx="18" fill="#0b1210"/>
+
+  <text x="56" y="66" fill="#6f8175" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="15" font-weight="700" letter-spacing="2.4">EVERY SCAN RESOLVES TO ONE OF THREE</text>
+
+  <!-- HEALTHY -->
+  <g transform="translate(56 100)">
+    <rect width="340" height="184" rx="14" fill="#111c17" stroke="#1e2f26"/>
+    <circle cx="30" cy="38" r="7" fill="#2f9e63"/>
+    <text x="52" y="44" fill="#f4f7f2" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="800" letter-spacing="-0.4">HEALTHY</text>
+    <text x="30" y="86" fill="#9bab9f" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">Confident, healthy reading.</text>
+    <text x="30" y="112" fill="#9bab9f" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">No alert raised.</text>
+    <text x="30" y="154" fill="#4d5f54" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">SEVERITY: NONE</text>
+  </g>
+
+  <!-- PEST DETECTED -->
+  <g transform="translate(430 100)">
+    <rect width="340" height="184" rx="14" fill="#111c17" stroke="#1e2f26"/>
+    <circle cx="30" cy="38" r="7" fill="#dd6b33"/>
+    <text x="52" y="44" fill="#f4f7f2" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="800" letter-spacing="-0.4">PEST DETECTED</text>
+    <text x="30" y="86" fill="#9bab9f" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">Condition named and scored.</text>
+    <text x="30" y="112" fill="#9bab9f" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">Alert plus treatment guidance.</text>
+    <text x="30" y="154" fill="#4d5f54" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">SEVERITY: LOW → CRITICAL</text>
+  </g>
+
+  <!-- INCONCLUSIVE — the one that makes this service trustworthy -->
+  <g transform="translate(804 100)">
+    <rect width="340" height="184" rx="14" fill="#151d18" stroke="#e8a13a" stroke-opacity=".55"/>
+    <circle cx="30" cy="38" r="7" fill="#e8a13a"/>
+    <text x="52" y="44" fill="#f4f7f2" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="800" letter-spacing="-0.4">INCONCLUSIVE</text>
+    <text x="30" y="86" fill="#9bab9f" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">Too uncertain to name a condition.</text>
+    <text x="30" y="112" fill="#e8a13a" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="600">Still alerts. Never “healthy”.</text>
+    <text x="30" y="154" fill="#4d5f54" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">SEVERITY: LOW</text>
+  </g>
+</svg>

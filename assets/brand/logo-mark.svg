@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">pest-identifier logo mark</title>
+  <desc id="desc">A leaf outline whose midrib breaks into an exclamation mark, with an amber alert dot.</desc>
+  <path d="M64 16C104 46 106 92 64 112 22 92 24 46 64 16Z" fill="none" stroke="#101a15" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 41v30" fill="none" stroke="#101a15" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="64" cy="88" r="6.5" fill="#e8a13a"/>
+</svg>
