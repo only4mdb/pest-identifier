@@ -1,0 +1,123 @@
+{
+  "info": {
+    "name": "Pest Identifier API",
+    "description": "Postman collection for the Pest Identifier backend. Generate this file again after adding or changing endpoints so it stays aligned with the Swagger spec.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Liveness and dependency check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Liveness and dependency check (Postgres and Redis)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scans",
+      "item": [
+        {
+          "name": "Identify a pest or disease from a plant photo (multipart/form-data)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "description": "Plant photo to classify"
+                }
+              ]
+            },
+            "description": "Accepts a multipart `image` file, or a JSON body with `imageBase64` or `imageUrl`. Returns a diagnosis, an alert when a condition is detected, and treatment guidance. A result below the confidence threshold is reported as INCONCLUSIVE - never as healthy."
+          },
+          "response": []
+        },
+        {
+          "name": "Identify a pest or disease from a plant photo (application/json)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageUrl\": \"https://example.com/leaf.jpg\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Accepts a multipart `image` file, or a JSON body with `imageBase64` or `imageUrl`. Returns a diagnosis, an alert when a condition is detected, and treatment guidance. A result below the confidence threshold is reported as INCONCLUSIVE - never as healthy."
+          },
+          "response": []
+        },
+        {
+          "name": "Fetch a previous scan by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans/{{id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans", "{{id}}"],
+              "variable": [{ "key": "id", "value": "00000000-0000-0000-0000-000000000000" }]
+            },
+            "description": "Fetch a previous scan by id"
+          },
+          "response": []
+        },
+        {
+          "name": "List scan history, newest first",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scans?limit=20&cursor={{cursor}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "scans"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Maximum number of scans to return (1-100)."
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "description": "Opaque cursor from a previous response's nextCursor."
+                }
+              ]
+            },
+            "description": "List scan history, newest first"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "id", "value": "00000000-0000-0000-0000-000000000000" },
+    { "key": "cursor", "value": "" }
+  ]
+}

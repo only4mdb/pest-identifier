@@ -68,6 +68,14 @@ Then open **http://localhost:3000/docs** for Swagger, and try a scan:
 curl -X POST http://localhost:3000/api/v1/scans -F "image=@leaf.jpg"
 ```
 
+Generate the Postman collection from Swagger any time the API changes:
+
+```bash
+pnpm postman:generate
+```
+
+That refreshes the committed collection in [`postman/pest-identifier.postman_collection.json`](postman/pest-identifier.postman_collection.json) and the matching environment in [`postman/pest-identifier.postman_environment.json`](postman/pest-identifier.postman_environment.json).
+
 That works immediately, with **no Hugging Face account and no network**, because
 `.env.example` ships with `INFERENCE_DRIVER=stub`. See
 [Switching on real inference](#switching-on-real-inference) when you want real
